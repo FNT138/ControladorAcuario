@@ -17,11 +17,11 @@ static const uint16_t MAX_FEEDER_PULSE_MS           = 2000;
 static const uint16_t DEFAULT_FEEDER_PULSE_MS       = 350;
 static const uint32_t DEFAULT_FEEDER_COOLDOWN_MS    = 60000;
 // FIX servo posicional 180: abrir -> esperar feederPulseMs -> cerrar -> soltar senal
-static const uint16_t MIN_SERVO_US                  = 800;
-static const uint16_t MAX_SERVO_US                  = 2200;
-static const uint16_t DEFAULT_SERVO_OPEN_US         = 1900;
-static const uint16_t DEFAULT_SERVO_CLOSED_US       = 1100;
-static const uint16_t SERVO_RELEASE_MS              = 500;
+static const uint16_t MIN_SERVO_US                  = 600;
+static const uint16_t MAX_SERVO_US                  = 2500;
+static const uint16_t DEFAULT_SERVO_OPEN_US         = 2450;
+static const uint16_t DEFAULT_SERVO_CLOSED_US       = 700;
+static const uint16_t SERVO_RELEASE_MS              = 700;
 static const uint16_t BATTERY_EMPTY_MV              = 3000;
 static const uint16_t BATTERY_FULL_MV               = 4200;
 
