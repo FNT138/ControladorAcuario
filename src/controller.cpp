@@ -143,6 +143,7 @@ void initState(SystemState& state) {
 
     state.feederStatus = FEEDER_IDLE;
     state.feederOutputActive = false;
+    state.feederForcedActive = false;
     state.feederPulseMs = DEFAULT_FEEDER_PULSE_MS;
     state.feederStartMs = 0;
     state.feederCooldownMs = DEFAULT_FEEDER_COOLDOWN_MS;
@@ -519,7 +520,7 @@ bool processRemoteCommand(SystemState& state, const char* cmd, uint16_t currentR
 
     if (strcmp(cmd, "/alimentar_forzar") == 0) {
         if (!triggerEmergencyFeed(state, state.currentRtcMin, currentMs, true)) {
-            copyText(replyBuf, replyBufSize, "🔴 Bloqueado: sin energia 220V (protegiendo bateria)");
+            copyText(replyBuf, replyBufSize, "⚠️ Alimentador ya en curso, aguarda un instante");
             return false;
         }
         copyText(replyBuf, replyBufSize, "🐟 Alimentacion forzada (~3 pellets)...");
@@ -633,7 +634,7 @@ bool setFeederPulseDuration(SystemState& state, uint16_t pulseMs) {
 bool triggerEmergencyFeed(SystemState& state, uint16_t currentRtcMin, uint32_t currentMs, bool forceIgnoreCooldown) {
     state.currentRtcMin = currentRtcMin % 1440U;
 
-    if (state.onBatteryBackup || state.mainsStatus == MAINS_LOST) {
+    if (!forceIgnoreCooldown && (state.onBatteryBackup || state.mainsStatus == MAINS_LOST)) {
         state.feederOutputActive = false;
         return false;
     }
@@ -652,6 +653,7 @@ bool triggerEmergencyFeed(SystemState& state, uint16_t currentRtcMin, uint32_t c
 
     state.feederStatus = FEEDER_DISPENSING;
     state.feederOutputActive = true;
+    state.feederForcedActive = forceIgnoreCooldown;
     state.feederStartMs = currentMs;
     return true;
 }
@@ -659,7 +661,7 @@ bool triggerEmergencyFeed(SystemState& state, uint16_t currentRtcMin, uint32_t c
 bool stepFeeder(SystemState& state, uint16_t currentRtcMin, uint32_t currentMs) {
     state.currentRtcMin = currentRtcMin % 1440U;
 
-    if (state.onBatteryBackup || state.mainsStatus == MAINS_LOST) {
+    if (!state.feederForcedActive && (state.onBatteryBackup || state.mainsStatus == MAINS_LOST)) {
         state.feederOutputActive = false;
         state.feederStatus = FEEDER_IDLE;
         return false;
@@ -682,6 +684,9 @@ bool stepFeeder(SystemState& state, uint16_t currentRtcMin, uint32_t currentMs) 
 
     if (state.feederStatus == FEEDER_COOLDOWN) {
         state.feederOutputActive = false;
+        if (state.feederForcedActive && (currentMs - state.feederStartMs) >= SERVO_RELEASE_MS) {
+            state.feederForcedActive = false;
+        }
         if ((currentMs - state.feederStartMs) >= state.feederCooldownMs) {
             state.feederStatus = FEEDER_IDLE;
         }

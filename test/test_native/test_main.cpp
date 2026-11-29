@@ -474,6 +474,18 @@ void test_fix_servo_feeder_open_close_release(void) {
     AppLogic::stepFeeder(st, 600, 1000 + st.feederPulseMs);
     TEST_ASSERT_EQUAL_UINT16(1200, AppLogic::feederServoPulseUs(st, 1000 + st.feederPulseMs + 100)); // cerrando
     TEST_ASSERT_EQUAL_UINT16(0, AppLogic::feederServoPulseUs(st, 1000 + st.feederPulseMs + 600));    // suelto
+
+    // /alimentar_forzar funciona aunque no haya 220V (onBatteryBackup = true / MAINS_LOST)
+    st.onBatteryBackup = true;
+    st.mainsStatus = AppLogic::MAINS_LOST;
+    TEST_ASSERT_FALSE(AppLogic::processRemoteCommand(st, "/alimentar", 600, 3000, reply, sizeof(reply)));
+    TEST_ASSERT_TRUE(AppLogic::processRemoteCommand(st, "/alimentar_forzar", 600, 3000, reply, sizeof(reply)));
+    TEST_ASSERT_TRUE(AppLogic::stepFeeder(st, 600, 3100));
+    TEST_ASSERT_EQUAL_UINT16(1800, AppLogic::feederServoPulseUs(st, 3100));
+    TEST_ASSERT_FALSE(AppLogic::stepFeeder(st, 600, 3000 + st.feederPulseMs));
+    TEST_ASSERT_EQUAL_UINT16(1200, AppLogic::feederServoPulseUs(st, 3000 + st.feederPulseMs + 100));
+    TEST_ASSERT_FALSE(AppLogic::stepFeeder(st, 600, 3000 + st.feederPulseMs + 600));
+    TEST_ASSERT_EQUAL_UINT16(0, AppLogic::feederServoPulseUs(st, 3000 + st.feederPulseMs + 600));
 }
 
 int main(int argc, char **argv) {

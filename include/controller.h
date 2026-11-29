@@ -134,6 +134,7 @@ struct SystemState {
     // SLICE-05: Dosificador de Emergencia por Tolva Calibrada en ms (~3 pellets)
     FeederStatus feederStatus;
     bool feederOutputActive;
+    bool feederForcedActive;
     uint16_t feederPulseMs;
     uint32_t feederStartMs;
     uint32_t feederCooldownMs;
