@@ -456,6 +456,26 @@ void test_slice07_battery_percentage_and_commands(void) {
     TEST_ASSERT_NOT_NULL(strstr(reply, "BAT:90%"));
 }
 
+void test_fix_servo_feeder_open_close_release(void) {
+    AppLogic::SystemState st;
+    AppLogic::initState(st);
+    char reply[160];
+
+    TEST_ASSERT_EQUAL_UINT16(0, AppLogic::feederServoPulseUs(st, 0));
+    TEST_ASSERT_TRUE(AppLogic::processRemoteCommand(st, "/servo_abierto 1800", 600, 0, reply, sizeof(reply)));
+    TEST_ASSERT_TRUE(AppLogic::processRemoteCommand(st, "/servo_cerrado 1200", 600, 0, reply, sizeof(reply)));
+    TEST_ASSERT_FALSE(AppLogic::processRemoteCommand(st, "/servo_abierto 500", 600, 0, reply, sizeof(reply)));
+    TEST_ASSERT_EQUAL_UINT16(1800, st.servoOpenUs);
+    TEST_ASSERT_EQUAL_UINT16(1200, st.servoClosedUs);
+
+    TEST_ASSERT_TRUE(AppLogic::triggerEmergencyFeed(st, 600, 1000, false));
+    AppLogic::stepFeeder(st, 600, 1100);
+    TEST_ASSERT_EQUAL_UINT16(1800, AppLogic::feederServoPulseUs(st, 1100));   // abierto
+    AppLogic::stepFeeder(st, 600, 1000 + st.feederPulseMs);
+    TEST_ASSERT_EQUAL_UINT16(1200, AppLogic::feederServoPulseUs(st, 1000 + st.feederPulseMs + 100)); // cerrando
+    TEST_ASSERT_EQUAL_UINT16(0, AppLogic::feederServoPulseUs(st, 1000 + st.feederPulseMs + 600));    // suelto
+}
+
 int main(int argc, char **argv) {
     UNITY_BEGIN();
     RUN_TEST(test_initial_state_is_clean);
@@ -475,5 +495,6 @@ int main(int argc, char **argv) {
     RUN_TEST(test_slice05_feeder_dispense_and_cooldown_and_battery_lock);
     RUN_TEST(test_slice06_feeder_remote_commands);
     RUN_TEST(test_slice07_battery_percentage_and_commands);
+    RUN_TEST(test_fix_servo_feeder_open_close_release);
     return UNITY_END();
 }

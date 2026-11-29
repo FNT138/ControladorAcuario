@@ -146,6 +146,8 @@ void initState(SystemState& state) {
     state.feederPulseMs = DEFAULT_FEEDER_PULSE_MS;
     state.feederStartMs = 0;
     state.feederCooldownMs = DEFAULT_FEEDER_COOLDOWN_MS;
+    state.servoOpenUs = DEFAULT_SERVO_OPEN_US;
+    state.servoClosedUs = DEFAULT_SERVO_CLOSED_US;
     state.feedDispensedCount = 0;
 
     state.batteryMv = 0;
@@ -466,13 +468,33 @@ bool processRemoteCommand(SystemState& state, const char* cmd, uint16_t currentR
         return true;
     }
 
+    const bool isOpenCmd = (strncmp(cmd, "/servo_abierto ", 15) == 0);
+    if (isOpenCmd || strncmp(cmd, "/servo_cerrado ", 15) == 0) {
+        uint16_t us = 0;
+        if (!parseUint16Token(cmd + 15, us) || us < MIN_SERVO_US || us > MAX_SERVO_US) {
+            copyText(replyBuf, replyBufSize, "⚠️ Rango permitido: 800..2200 us");
+            return false;
+        }
+        if (isOpenCmd) {
+            state.servoOpenUs = us;
+            copyText(replyBuf, replyBufSize, "⚙️ Servo ABIERTO = ");
+        } else {
+            state.servoClosedUs = us;
+            copyText(replyBuf, replyBufSize, "⚙️ Servo CERRADO = ");
+        }
+        appendUint(replyBuf, replyBufSize, us);
+        appendText(replyBuf, replyBufSize, " us");
+        return true;
+    }
+
     if (strcmp(cmd, "/help") == 0 || strcmp(cmd, "/ayuda") == 0) {
         copyText(replyBuf, replyBufSize,
                  "🐠 COMANDOS DISPONIBLES:\n"
                  "📊 /estado /bateria /cola /eventos\n"
                  "📸 /foto /foto_flash /live /cam_ip\n"
                  "💡 /luz_on /luz_blanca /luz_off /auto /horario\n"
-                 "🐟 /alimentar /alimentar_forzar /calibrar_ms");
+                 "🐟 /alimentar /alimentar_forzar /calibrar_ms\n"
+                 "⚙️ /servo_abierto /servo_cerrado");
         return true;
     }
 
@@ -588,6 +610,16 @@ bool processRemoteCommand(SystemState& state, const char* cmd, uint16_t currentR
 
     copyText(replyBuf, replyBufSize, "ERR: Comando desconocido");
     return false;
+}
+
+uint16_t feederServoPulseUs(const SystemState& state, uint32_t currentMs) {
+    if (state.feederStatus == FEEDER_DISPENSING && state.feederOutputActive) {
+        return state.servoOpenUs;
+    }
+    if (state.feederStatus == FEEDER_COOLDOWN && (currentMs - state.feederStartMs) < SERVO_RELEASE_MS) {
+        return state.servoClosedUs;
+    }
+    return 0;
 }
 
 bool setFeederPulseDuration(SystemState& state, uint16_t pulseMs) {
