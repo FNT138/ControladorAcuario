@@ -113,6 +113,7 @@ void initState(SystemState& state) {
     state.currentRtcMin = 0;
     state.lastWithinSchedule = false;
     state.scheduleInitialized = false;
+    state.clockSynced = true;
     state.controlPolicy = POLICY_AUTO_RTC;
     state.targetLampMode = LAMP_MODE_UNKNOWN;
     state.appliedLampMode = LAMP_MODE_UNKNOWN;
@@ -241,8 +242,15 @@ void setPhotoperiodSchedule(SystemState& state, uint16_t startMin, uint16_t endM
     state.scheduleInitialized = false;
 }
 
+void setClockSynced(SystemState& state, bool synced) {
+    state.clockSynced = synced;
+}
+
 void evaluatePhotoperiod(SystemState& state, uint16_t currentRtcMin) {
     state.currentRtcMin = currentRtcMin % 1440U;
+    if (!state.clockSynced) {
+        return;
+    }
     const bool within = isMinuteInWindow(state.currentRtcMin, state.scheduleStartMin, state.scheduleEndMin);
 
     if (state.postRestoreActionPending) {

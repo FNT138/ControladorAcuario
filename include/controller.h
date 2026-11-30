@@ -109,6 +109,7 @@ struct SystemState {
     uint16_t currentRtcMin;
     bool lastWithinSchedule;
     bool scheduleInitialized;
+    bool clockSynced;
     ControlPolicy controlPolicy;
     LampTargetMode targetLampMode;
     LampTargetMode appliedLampMode;
@@ -157,6 +158,7 @@ void updateMainsPower(SystemState& state, bool mainsPinHigh, uint16_t currentRtc
 // SLICE-02: Fotoperíodo Diario RTC y Decisión Post-Corte
 bool isMinuteInWindow(uint16_t currentMin, uint16_t startMin, uint16_t endMin);
 void setPhotoperiodSchedule(SystemState& state, uint16_t startMin, uint16_t endMin);
+void setClockSynced(SystemState& state, bool synced);
 void evaluatePhotoperiod(SystemState& state, uint16_t currentRtcMin);
 
 // SLICE-03: Secuenciador Infrarrojo (IR TX) y Clonador (IR RX)

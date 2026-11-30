@@ -488,6 +488,32 @@ void test_fix_servo_feeder_open_close_release(void) {
     TEST_ASSERT_EQUAL_UINT16(0, AppLogic::feederServoPulseUs(st, 3000 + st.feederPulseMs + 800));
 }
 
+void test_slice09_clock_sync_guards_photoperiod(void) {
+    AppLogic::SystemState st;
+    AppLogic::initState(st);
+
+    // Simula arranque ESP32 tras apagón total (sin hora NTP válida todavía)
+    AppLogic::setClockSynced(st, false);
+    st.postRestoreActionPending = true;
+
+    // Aunque reciba 10:00 AM (fallback), NO debe encender la luz ni consumir postRestoreActionPending
+    AppLogic::evaluatePhotoperiod(st, 600);
+    TEST_ASSERT_EQUAL_UINT8(AppLogic::LAMP_MODE_UNKNOWN, st.targetLampMode);
+    TEST_ASSERT_EQUAL_UINT8(0, st.irSeqStep);
+    TEST_ASSERT_TRUE(st.postRestoreActionPending);
+
+    // Al sincronizar NTP a las 03:00 AM (180 min), resuelve inmediatamente LAMP_OFF
+    AppLogic::setClockSynced(st, true);
+    AppLogic::evaluatePhotoperiod(st, 180);
+    TEST_ASSERT_EQUAL_UINT8(AppLogic::LAMP_OFF, st.targetLampMode);
+    TEST_ASSERT_EQUAL_UINT8(1, st.irSeqStep);
+    TEST_ASSERT_FALSE(st.postRestoreActionPending);
+
+    // Y en horario diurno (12:00 PM = 720 min), pasa normalmente a LAMP_WHITE
+    AppLogic::evaluatePhotoperiod(st, 720);
+    TEST_ASSERT_EQUAL_UINT8(AppLogic::LAMP_WHITE, st.targetLampMode);
+}
+
 int main(int argc, char **argv) {
     UNITY_BEGIN();
     RUN_TEST(test_initial_state_is_clean);
@@ -508,5 +534,6 @@ int main(int argc, char **argv) {
     RUN_TEST(test_slice06_feeder_remote_commands);
     RUN_TEST(test_slice07_battery_percentage_and_commands);
     RUN_TEST(test_fix_servo_feeder_open_close_release);
+    RUN_TEST(test_slice09_clock_sync_guards_photoperiod);
     return UNITY_END();
 }
