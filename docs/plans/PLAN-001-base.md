@@ -377,3 +377,94 @@ void updateBatteryReading(SystemState& state, uint16_t batteryMv);
 - **Conventional Commit Asignado:**
   - Implementación: `refactor(mensajes): mejorar formato de alertas y respuestas telegram con emojis y cobertura total (Closes #8)`
   - Documentación: `docs(mensajes): actualizar guia de comandos telegram y menu botfather (Refs #8)`
+
+---
+
+## SLICE-09: Auto-Reconexión Wi-Fi No Bloqueante y Sincronización NTP Segura Post-Apagón
+
+- **Funcionalidad End-to-End:**
+  - **Reconexión Wi-Fi automática en `loop()` (`src/main.cpp`):** si `WiFi.status() != WL_CONNECTED`, reintentar conexión de forma no bloqueante cada `30 s` (`WiFi.reconnect()` / `WiFi.begin()` con `WIFI_POWER_8_5dBm`), cubriendo reinicios del router o arranques donde el ESP32 inicia antes que el router tras un apagón total.
+  - **Sincronización NTP diferida y protección de reloj (`include/controller.h`, `src/controller.cpp`, `src/main.cpp`):**
+    - Agregar bandera `bool clockSynced` en `SystemState` (por defecto `false` al arrancar en ESP32 sin hora válida `< año 2024`).
+    - Mientras `clockSynced == false`, `evaluatePhotoperiod()` **no** ejecuta cambios automáticos de luz con la hora falsa `10:00 AM` (evita prender la luz a las 3 AM tras un apagón total de batería).
+    - Apenas reconecta el Wi-Fi, ejecutar `configTime()` automáticamente, marcar `clockSynced = true` al obtener hora NTP válida, disparar la evaluación del fotoperíodo real y notificar por Telegram.
+- **Archivos a Modificar por el `implementador`:**
+  1. `include/controller.h`
+  2. `src/controller.cpp`
+  3. `src/main.cpp`
+  4. `test/test_native/test_main.cpp`
+- **Criterios de Verificación para el `tester`:**
+  - Tests nativos verificando que con `clockSynced == false` no se dispara `LAMP_WHITE` automático, y al pasar a `clockSynced == true` con hora nocturna/diurna aplica la decisión correcta.
+  - Compilación limpia para `ESP32-C3`.
+- **Conventional Commit Asignado:**
+  - Implementación: `fix(conectividad): reconectar wifi automaticamente y proteger fotoperiodo hasta sincronizar ntp (Closes #9)`
+  - Documentación: `docs(conectividad): documentar recuperacion wifi y reloj ntp post-apagon (Refs #9)`
+
+---
+
+## SLICE-10: Hardware Watchdog (`esp_task_wdt`), Comando `/reiniciar` y Motivo de Reset
+
+- **Funcionalidad End-to-End:**
+  - Habilitar Hardware Watchdog (`esp_task_wdt`, timeout `30 s`, panic/reset habilitado) en `setup()` y alimentarlo en `loop()` y en bucles de descarga/subida de foto para recuperar el ESP32 automáticamente ante cualquier cuelgue de TLS/lwIP.
+  - Agregar comando remoto **`/reiniciar`** en Telegram (envía confirmación `🔄 Reiniciando controlador...`, espera `500 ms` y ejecuta `ESP.restart()`).
+  - Reportar en el mensaje `🟢 PECERA EN LINEA` el motivo del último reinicio (`esp_reset_reason()`: encendido normal, watchdog, brownout, software, etc.).
+- **Archivos a Modificar por el `implementador`:**
+  1. `src/controller.cpp`
+  2. `src/main.cpp`
+- **Criterios de Verificación para el `tester`:**
+  - Tests nativos en `PASS` y compilación limpia para `ESP32-C3` con `esp_task_wdt.h`.
+- **Conventional Commit Asignado:**
+  - Implementación: `feat(estabilidad): activar watchdog hardware 30s, comando /reiniciar y reporte de motivo de reset (Closes #10)`
+  - Documentación: `docs(estabilidad): documentar watchdog y comando /reiniciar (Refs #10)`
+
+---
+
+## SLICE-11: Eliminación de Conflicto I2C (`GPIO 8/9`) y Cierre Seguro del Servo al Arrancar
+
+- **Funcionalidad End-to-End:**
+  - **Eliminar conflicto I2C en ESP32-C3 (`src/main.cpp`):** no inicializar `Wire.begin()` ni hacer polling al `DS3231` cuando se compila para ESP32 sin RTC externo, liberando `GPIO 8` (LED onboard) y `GPIO 9` (botón `BOOT`).
+  - **Cierre seguro de tolva en `setup()` (`src/main.cpp`):** al encender o reiniciar el ESP32, enviar pulso `servoClosedUs` durante `SERVO_RELEASE_MS` (`700 ms`) y luego soltar (`0`), garantizando que si ocurrió un reinicio/brownout en medio de una dosis el tubo de vitaminas nunca quede boca abajo vaciando toda la comida.
+- **Archivos a Modificar por el `implementador`:**
+  1. `src/main.cpp`
+- **Criterios de Verificación para el `tester`:**
+  - Tests nativos en `PASS` y compilación limpia para `ESP32-C3`.
+- **Conventional Commit Asignado:**
+  - Implementación: `fix(hardware): quitar conflicto i2c en gpio 8 y cerrar servo de forma segura al arrancar (Closes #11)`
+  - Documentación: `docs(hardware): documentar cierre seguro de tolva en arranque (Refs #11)`
+
+---
+
+## SLICE-12: Persistencia de Calibración en Flash (`NVS / Preferences`)
+
+- **Funcionalidad End-to-End:**
+  - Guardar y restaurar automáticamente desde la memoria flash interna (`Preferences` / NVS en ESP32) todas las configuraciones ajustables por Telegram para que sobrevivan a cortes de energía y reinicios:
+    - Horario de luz (`scheduleStartMin`, `scheduleEndMin`) via `/horario`.
+    - Duración de dosis (`feederPulseMs`) via `/calibrar_ms`.
+    - Posiciones del servo (`servoOpenUs`, `servoClosedUs`) via `/servo_abierto` y `/servo_cerrado`.
+    - IP de la cámara (`gCamBaseUrl`) via `/cam_ip`.
+- **Archivos a Modificar por el `implementador`:**
+  1. `src/main.cpp`
+- **Criterios de Verificación para el `tester`:**
+  - Tests nativos en `PASS` y compilación limpia para `ESP32-C3` (`Preferences.h`).
+- **Conventional Commit Asignado:**
+  - Implementación: `feat(persistencia): guardar horario, calibracion de servo y cam_ip en memoria flash nvs (Closes #12)`
+  - Documentación: `docs(persistencia): documentar persistencia nvs de configuraciones remotas (Refs #12)`
+
+---
+
+## SLICE-13: Robustez de Telegram, Memoria Heap y Cámara (`/cmd@bot`, `sendPhoto`, `/foto_flash`)
+
+- **Funcionalidad End-to-End:**
+  - **Parser tolerante a `@NombreBot` (`src/controller.cpp`):** normalizar comandos terminados en `@...` (ej. `/estado@PeceraBot` $\rightarrow$ `/estado`) antes de evaluarlos.
+  - **Estabilidad de subida de fotos (`src/main.cpp`):** verificar el retorno de `client.write()` en `captureAndSendTelegramPhoto()` para abortar limpio ante cortes de socket y alimentar el watchdog durante la transferencia.
+  - **Seguridad de `/foto_flash` (`src/main.cpp`):** reintentar `/disabletorch` hasta 2 veces si falla la primera llamada HTTP, evitando dejar la linterna del celular encendida.
+- **Archivos a Modificar por el `implementador`:**
+  1. `src/controller.cpp`
+  2. `src/main.cpp`
+  3. `test/test_native/test_main.cpp`
+- **Criterios de Verificación para el `tester`:**
+  - Test unitario nativo validando `/estado@MiBot` y `/luz_off@MiBot`.
+  - Compilación limpia para `ESP32-C3`.
+- **Conventional Commit Asignado:**
+  - Implementación: `fix(telegram-cam): soportar comandos @bot, validar escritura sendPhoto y asegurar apagado de flash (Closes #13)`
+  - Documentación: `docs(telegram-cam): documentar mejoras de estabilidad en comandos y camara (Refs #13)`

@@ -12,3 +12,8 @@
 | **#6** | `SLICE-06`: Comandos Remotos `/alimentar`, `/alimentar_forzar` y `/calibrar_ms` | Publicada | `feat(alimentador-cmd): agregar comandos /alimentar y /calibrar_ms con telemetria (Closes #6)` |
 | **#7** | `SLICE-07`: Medición de Voltaje y Porcentaje de Batería `18650` (`ADC` + `/bateria`) | Publicada | `feat(bateria): medir voltaje de celda 18650 y reportar porcentaje en /estado y /bateria (Closes #7)` |
 | **#8** | `SLICE-08`: Refactor de Mensajes Telegram con Emojis, Formato Limpio y Menú Completo | Publicada | `refactor(mensajes): mejorar formato de alertas y respuestas telegram con emojis y cobertura total (Closes #8)` |
+| **#9** | `SLICE-09`: Auto-Reconexión Wi-Fi No Bloqueante y Sincronización NTP Segura Post-Apagón | Publicada | `fix(conectividad): reconectar wifi automaticamente y proteger fotoperiodo hasta sincronizar ntp (Closes #9)` |
+| **#10** | `SLICE-10`: Hardware Watchdog (`esp_task_wdt`), Comando `/reiniciar` y Motivo de Reset | Publicada | `feat(estabilidad): activar watchdog hardware 30s, comando /reiniciar y reporte de motivo de reset (Closes #10)` |
+| **#11** | `SLICE-11`: Eliminación de Conflicto I2C (`GPIO 8/9`) y Cierre Seguro del Servo al Arrancar | Publicada | `fix(hardware): quitar conflicto i2c en gpio 8 y cerrar servo de forma segura al arrancar (Closes #11)` |
+| **#12** | `SLICE-12`: Persistencia de Calibración en Flash (`NVS / Preferences`) | Publicada | `feat(persistencia): guardar horario, calibracion de servo y cam_ip en memoria flash nvs (Closes #12)` |
+| **#13** | `SLICE-13`: Robustez de Telegram, Memoria Heap y Cámara (`/cmd@bot`, `sendPhoto`, `/foto_flash`) | Publicada | `fix(telegram-cam): soportar comandos @bot, validar escritura sendPhoto y asegurar apagado de flash (Closes #13)` |
