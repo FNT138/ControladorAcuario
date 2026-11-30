@@ -95,6 +95,11 @@ Implementado en [`src/controller.cpp`](../../src/controller.cpp) y [`src/main.cp
 - **Comando `/reiniciar`:** permite forzar un reinicio limpio a distancia desde Telegram (`🔄 Reiniciando controlador de pecera...`).
 - **Diagnóstico de arranque:** `🟢 PECERA EN LINEA` informa el motivo del último inicio (`Power-On`, `Watchdog`, `Brownout`, `/reiniciar`, `Boton RST`).
 
+### SLICE-11: Eliminación de Conflicto I2C (`GPIO 8/9`) y Cierre Seguro del Servo al Arrancar (Issue #11)
+Implementado en [`src/main.cpp`](../../src/main.cpp):
+- **Sin conflicto I2C en ESP32-C3:** `Wire.begin()` y el polling de `DS3231` quedan restringidos a placas sin NTP (Arduino Nano), liberando por completo `GPIO 8` (LED onboard) y `GPIO 9` (botón `BOOT`).
+- **Cierre seguro de tolva en `setup()`:** al iniciar o reiniciarse el ESP32, posiciona el servo en `servoClosedUs` durante `700 ms` y luego suelta la señal (`0`), evitando que el tubo de vitaminas pueda quedar boca abajo si hubo un reinicio en medio de una dosis.
+
 ---
 
 ## 2. Tabla de Pines por Placa (`SLICE-01` a `SLICE-06`)
