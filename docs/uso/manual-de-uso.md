@@ -109,6 +109,12 @@ Implementado en [`src/main.cpp`](../../src/main.cpp):
   - `/cam_ip <ip>` (`gCamBaseUrl`)
 - Al reiniciar o volver de un corte de energía, restaura automáticamente todos los valores antes de ejecutar el cierre seguro del servo.
 
+### SLICE-13: Robustez de Telegram, Memoria y Cámara (`/cmd@bot`, `sendPhoto`, `/foto_flash`) (Issue #13)
+Implementado en [`src/controller.cpp`](../../src/controller.cpp) y [`src/main.cpp`](../../src/main.cpp):
+- **Comandos con `@NombreBot`:** normaliza automáticamente `/comando@MiBot` (y con argumentos, ej. `/horario@MiBot 09:00 19:00`) sin usar `heap` en la lógica pura.
+- **Subida segura en `sendPhoto`:** valida el retorno de `client.write()` para abortar limpio si el socket se corta, alimentando el watchdog durante la transferencia.
+- **Apagado garantizado del flash (`/foto_flash`):** reintenta hasta 3 veces `/disabletorch` para evitar dejar encendida la linterna del celular cámara.
+
 ---
 
 ## 2. Tabla de Pines por Placa (`SLICE-01` a `SLICE-06`)
