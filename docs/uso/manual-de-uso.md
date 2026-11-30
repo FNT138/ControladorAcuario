@@ -89,6 +89,12 @@ Implementado en [`include/controller.h`](../../include/controller.h), [`src/cont
 - **Auto-reconexión Wi-Fi en `loop()`:** si se pierde la red o el ESP32 arranca antes que el router tras un apagón total, reintenta automáticamente sin bloquear (`30 s` con `220V`, `120 s` en batería para proteger la celda `18650`). Al reconectar avisa con `🟢 WI-FI RECONECTADO` y despacha la cola offline.
 - **Protección de reloj (`clockSynced`):** si el ESP32 arranca de `0V` sin hora real (año `< 2024`), no dispara el fotoperíodo automático con la hora fallback `10:00 AM`; apenas sincroniza NTP, evalúa inmediatamente el horario real. Si solo se corta el Wi-Fi (con energía), el RTC interno mantiene la hora exacta sin interrupción.
 
+### SLICE-10: Hardware Watchdog (`esp_task_wdt`), Comando `/reiniciar` y Motivo de Reset (Issue #10)
+Implementado en [`src/controller.cpp`](../../src/controller.cpp) y [`src/main.cpp`](../../src/main.cpp):
+- **Hardware Watchdog (`30 s`):** si el ESP32-C3 queda colgado por más de `30 s` en cualquier rutina de red/TLS, se reinicia automáticamente.
+- **Comando `/reiniciar`:** permite forzar un reinicio limpio a distancia desde Telegram (`🔄 Reiniciando controlador de pecera...`).
+- **Diagnóstico de arranque:** `🟢 PECERA EN LINEA` informa el motivo del último inicio (`Power-On`, `Watchdog`, `Brownout`, `/reiniciar`, `Boton RST`).
+
 ---
 
 ## 2. Tabla de Pines por Placa (`SLICE-01` a `SLICE-06`)
