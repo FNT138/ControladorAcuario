@@ -82,7 +82,12 @@ Implementado en [`include/controller.h`](../../include/controller.h) y [`src/con
 Implementado en [`src/controller.cpp`](../../src/controller.cpp) y [`src/main.cpp`](../../src/main.cpp):
 - **Tarjetas multilínea claras para celular:** todas las alertas (arranque `[PECERA ONLINE]`, corte/retorno `220V`, eventos de luz, fotoperíodo, tolva, cámara y batería) y todas las respuestas de comandos se muestran con emojis semánticos, líneas cortas y sin tablas rotas ni códigos técnicos crudos.
 - **Buffers UTF-8 ampliados y escape JSON seguro:** en ESP32-C3 el buffer de respuesta soporta `360 bytes` (`escaped[480]` / `payload[560]` en `sendTelegramMessage()`) con escape de `\n` y `"` para evitar mensajes truncados o errores JSON.
-- **Cobertura completa de comandos:** `/estado`, `/bateria`, `/eventos`, `/cola`, `/foto`, `/foto_flash`, `/live`, `/cam_ip`, `/luz_on`, `/luz_blanca`, `/luz_off`, `/auto`, `/horario`, `/alimentar`, `/alimentar_forzar`, `/calibrar_ms`, `/clonar_ir`, `/help` / `/ayuda`.
+- **Cobertura completa de comandos:** `/estado`, `/bateria`, `/eventos`, `/cola`, `/foto`, `/foto_flash`, `/live`, `/cam_ip`, `/luz_on`, `/luz_blanca`, `/luz_off`, `/auto`, `/horario`, `/alimentar`, `/alimentar_forzar`, `/calibrar_ms`, `/servo_abierto`, `/servo_cerrado`, `/clonar_ir`, `/help` / `/ayuda`.
+
+### SLICE-09: Auto-Reconexión Wi-Fi No Bloqueante y Sincronización NTP Segura (Issue #9)
+Implementado en [`include/controller.h`](../../include/controller.h), [`src/controller.cpp`](../../src/controller.cpp) y [`src/main.cpp`](../../src/main.cpp):
+- **Auto-reconexión Wi-Fi en `loop()`:** si se pierde la red o el ESP32 arranca antes que el router tras un apagón total, reintenta automáticamente sin bloquear (`30 s` con `220V`, `120 s` en batería para proteger la celda `18650`). Al reconectar avisa con `🟢 WI-FI RECONECTADO` y despacha la cola offline.
+- **Protección de reloj (`clockSynced`):** si el ESP32 arranca de `0V` sin hora real (año `< 2024`), no dispara el fotoperíodo automático con la hora fallback `10:00 AM`; apenas sincroniza NTP, evalúa inmediatamente el horario real. Si solo se corta el Wi-Fi (con energía), el RTC interno mantiene la hora exacta sin interrupción.
 
 ---
 
