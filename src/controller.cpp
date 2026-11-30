@@ -503,7 +503,7 @@ bool processRemoteCommand(SystemState& state, const char* cmd, uint16_t currentR
                  "📸 /foto /foto_flash /live /cam_ip\n"
                  "💡 /luz_on /luz_blanca /luz_off /auto /horario\n"
                  "🐟 /alimentar /alimentar_forzar /calibrar_ms\n"
-                 "⚙️ /servo_abierto /servo_cerrado");
+                 "⚙️ /servo_abierto /servo_cerrado /reiniciar");
         return true;
     }
 
