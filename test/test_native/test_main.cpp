@@ -464,7 +464,7 @@ void test_fix_servo_feeder_open_close_release(void) {
     TEST_ASSERT_EQUAL_UINT16(0, AppLogic::feederServoPulseUs(st, 0));
     TEST_ASSERT_TRUE(AppLogic::processRemoteCommand(st, "/servo_abierto 1800", 600, 0, reply, sizeof(reply)));
     TEST_ASSERT_TRUE(AppLogic::processRemoteCommand(st, "/servo_cerrado 1200", 600, 0, reply, sizeof(reply)));
-    TEST_ASSERT_FALSE(AppLogic::processRemoteCommand(st, "/servo_abierto 500", 600, 0, reply, sizeof(reply)));
+    TEST_ASSERT_FALSE(AppLogic::processRemoteCommand(st, "/servo_abierto 0", 600, 0, reply, sizeof(reply)));
     TEST_ASSERT_EQUAL_UINT16(1800, st.servoOpenUs);
     TEST_ASSERT_EQUAL_UINT16(1200, st.servoClosedUs);
 

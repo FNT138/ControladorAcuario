@@ -473,7 +473,7 @@ bool processRemoteCommand(SystemState& state, const char* cmd, uint16_t currentR
     if (isOpenCmd || strncmp(cmd, "/servo_cerrado ", 15) == 0) {
         uint16_t us = 0;
         if (!parseUint16Token(cmd + 15, us) || us < MIN_SERVO_US || us > MAX_SERVO_US) {
-            copyText(replyBuf, replyBufSize, "⚠️ Rango permitido: 600..2500 us");
+            copyText(replyBuf, replyBufSize, "⚠️ Valor invalido (usar 1..19999 us)");
             return false;
         }
         if (isOpenCmd) {
