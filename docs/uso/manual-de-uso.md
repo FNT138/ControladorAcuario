@@ -100,6 +100,15 @@ Implementado en [`src/main.cpp`](../../src/main.cpp):
 - **Sin conflicto I2C en ESP32-C3:** `Wire.begin()` y el polling de `DS3231` quedan restringidos a placas sin NTP (Arduino Nano), liberando por completo `GPIO 8` (LED onboard) y `GPIO 9` (botón `BOOT`).
 - **Cierre seguro de tolva en `setup()`:** al iniciar o reiniciarse el ESP32, posiciona el servo en `servoClosedUs` durante `700 ms` y luego suelta la señal (`0`), evitando que el tubo de vitaminas pueda quedar boca abajo si hubo un reinicio en medio de una dosis.
 
+### SLICE-12: Persistencia de Calibración en Flash (`NVS / Preferences`) (Issue #12)
+Implementado en [`src/main.cpp`](../../src/main.cpp):
+- **Memoria no volátil (`Preferences` namespace `"pecera"`):** guarda automáticamente en la Flash interna del ESP32 cada vez que se modifican por Telegram o Serial:
+  - `/horario HH:MM HH:MM` (`scheduleStartMin`, `scheduleEndMin`)
+  - `/calibrar_ms <50..2000>` (`feederPulseMs`)
+  - `/servo_abierto <us>` y `/servo_cerrado <us>` (`servoOpenUs`, `servoClosedUs`)
+  - `/cam_ip <ip>` (`gCamBaseUrl`)
+- Al reiniciar o volver de un corte de energía, restaura automáticamente todos los valores antes de ejecutar el cierre seguro del servo.
+
 ---
 
 ## 2. Tabla de Pines por Placa (`SLICE-01` a `SLICE-06`)
