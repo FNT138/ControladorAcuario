@@ -514,6 +514,22 @@ void test_slice09_clock_sync_guards_photoperiod(void) {
     TEST_ASSERT_EQUAL_UINT8(AppLogic::LAMP_WHITE, st.targetLampMode);
 }
 
+void test_slice13_bot_mention_commands(void) {
+    AppLogic::SystemState st;
+    AppLogic::initState(st);
+    char reply[160];
+
+    TEST_ASSERT_TRUE(AppLogic::processRemoteCommand(st, "/estado@PeceraBot", 720, 1000, reply, sizeof(reply)));
+    TEST_ASSERT_NOT_NULL(strstr(reply, "220V:"));
+
+    TEST_ASSERT_TRUE(AppLogic::processRemoteCommand(st, "/luz_off@PeceraBot", 720, 1000, reply, sizeof(reply)));
+    TEST_ASSERT_EQUAL_UINT8(AppLogic::LAMP_OFF, st.targetLampMode);
+
+    TEST_ASSERT_TRUE(AppLogic::processRemoteCommand(st, "/horario@PeceraBot 09:00 19:00", 720, 1000, reply, sizeof(reply)));
+    TEST_ASSERT_EQUAL_UINT16(540, st.scheduleStartMin);
+    TEST_ASSERT_EQUAL_UINT16(1140, st.scheduleEndMin);
+}
+
 int main(int argc, char **argv) {
     UNITY_BEGIN();
     RUN_TEST(test_initial_state_is_clean);
@@ -535,5 +551,6 @@ int main(int argc, char **argv) {
     RUN_TEST(test_slice07_battery_percentage_and_commands);
     RUN_TEST(test_fix_servo_feeder_open_close_release);
     RUN_TEST(test_slice09_clock_sync_guards_photoperiod);
+    RUN_TEST(test_slice13_bot_mention_commands);
     return UNITY_END();
 }

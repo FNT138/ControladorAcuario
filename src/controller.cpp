@@ -441,6 +441,30 @@ bool processRemoteCommand(SystemState& state, const char* cmd, uint16_t currentR
         ++cmd;
     }
 
+    // Normalizar sufijo @NombreBot en el primer token (ej. /estado@PeceraBot -> /estado)
+    char cleanBuf[64];
+    {
+        size_t o = 0;
+        bool inMention = false;
+        bool pastFirstWord = false;
+        for (size_t i = 0; cmd[i] != '\0' && (o + 1U) < sizeof(cleanBuf); ++i) {
+            const char c = cmd[i];
+            if (!pastFirstWord && c == '@') {
+                inMention = true;
+                continue;
+            }
+            if (c == ' ') {
+                inMention = false;
+                pastFirstWord = true;
+            }
+            if (!inMention) {
+                cleanBuf[o++] = c;
+            }
+        }
+        cleanBuf[o] = '\0';
+        cmd = cleanBuf;
+    }
+
     state.currentRtcMin = currentRtcMin % 1440U;
 
     if (strncmp(cmd, "/horario ", 9) == 0) {
